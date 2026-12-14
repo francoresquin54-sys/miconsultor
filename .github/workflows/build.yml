@@ -11,10 +11,12 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - name: Dar permiso
-        run: chmod +x MiConsultorAndroid/gradlew
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
       - name: Compilar APK
-        run: cd MiConsultorAndroid && ./gradlew assembleDebug
+        run: cd MiConsultorAndroid && gradle assembleDebug
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
