@@ -15,28 +15,32 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.9'
-      - name: Forzar Java y Kotlin a 17
+      - name: Arreglar 1.8 a 17 en la app
         run: |
-          cat > MiConsultorAndroid/fix-jvm.gradle.kts <<'EOF'
-          allprojects {
-            tasks.withType<JavaCompile> {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-            }
-            tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-              kotlinOptions.jvmTarget = "17"
-            }
-          }
-          EOF
-          cat MiConsultorAndroid/fix-jvm.gradle.kts
+          python3 <<'PY'
+          import pathlib, re
+          for p in [pathlib.Path("MiConsultorAndroid/app/build.gradle.kts"), pathlib.Path("MiConsultorAndroid/app/build.gradle")]:
+              if p.exists():
+                  t = p.read_text()
+                  print("=== ANTES ===")
+                  print(t)
+                  t = t.replace("VERSION_1_8", "VERSION_17")
+                  t = t.replace("JVM_1_8", "JVM_17")
+                  t = t.replace('"1.8"', '"17"')
+                  t = t.replace("'1.8'", "'17'")
+                  t = t.replace("1.8", "17")
+                  p.write_text(t)
+                  print("=== DESPUES ===")
+                  print(p.read_text())
+          PY
       - name: Compilar APK
         working-directory: MiConsultorAndroid
         run: |
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew assembleDebug -I fix-jvm.gradle.kts --stacktrace
+            ./gradlew assembleDebug --stacktrace
           else
-            gradle assembleDebug -I fix-jvm.gradle.kts --stacktrace
+            gradle assembleDebug --stacktrace
           fi
       - name: Subir APK
         uses: actions/upload-artifact@v4
