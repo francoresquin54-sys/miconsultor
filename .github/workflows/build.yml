@@ -1,14 +1,10 @@
-name: Crear APK MiConsultor
+'name: Crear APK MiConsultor
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: micconsultor-apk-build
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -20,58 +16,50 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Android SDK
+      - name: Instalar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Aceptar licencias e instalar SDK
+      - name: Instalar herramientas Android
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager \
+          sdkmanager --install \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
+      - name: Aceptar licencias Android
+        run: yes | sdkmanager --licenses
+
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
-      - name: Comprobar proyecto
+      - name: Comprobar archivos
         run: |
-          if [ ! -f "MiConsultorAndroid/settings.gradle.kts" ] &&
-             [ ! -f "MiConsultorAndroid/settings.gradle" ]; then
-            echo "ERROR: No se encontró el proyecto MiConsultorAndroid."
-            exit 1
-          fi
+          echo "Buscando proyecto..."
+          ls -la
+          test -d MiConsultorAndroid/app
 
       - name: Compilar APK
         working-directory: MiConsultorAndroid
         run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
+          if [ -f gradlew ]; then
+            chmod +x gradlew
             ./gradlew assembleDebug
           else
             gradle assembleDebug
           fi
 
-      - name: Verificar APK
+      - name: Comprobar APK
         run: |
-          APK="MiConsultorAndroid/app/build/outputs/apk/debug/app-debug.apk"
+          test -f MiConsultorAndroid/app/build/outputs/apk/debug/app-debug.apk
+          echo "¡APK generado correctamente!"
 
-          if [ ! -f "$APK" ]; then
-            echo "ERROR: No se generó el APK."
-            exit 1
-          fi
-
-          ls -lh "$APK"
-
-      - name: Subir MiConsultor APK
+      - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
           name: MiConsultor-APK
