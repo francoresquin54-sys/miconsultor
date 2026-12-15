@@ -15,6 +15,18 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.9'
+      - name: Arreglar JVM-target a 17
+        run: |
+          cd MiConsultorAndroid
+          # Arregla Java 1.8 -> 17 y Kotlin 1.8 -> 17 en los build.gradle
+          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' app/build.gradle.kts app/build.gradle 2>/dev/null || true
+          sed -i 's/VERSION_1_8/VERSION_17/g' app/build.gradle.kts app/build.gradle 2>/dev/null || true
+          sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' app/build.gradle.kts app/build.gradle 2>/dev/null || true
+          sed -i "s/jvmTarget = '1.8'/jvmTarget = '17'/g" app/build.gradle.kts app/build.gradle 2>/dev/null || true
+          sed -i 's/sourceCompatibility = 1.8/sourceCompatibility = 17/g' app/build.gradle.kts app/build.gradle 2>/dev/null || true
+          sed -i 's/targetCompatibility = 1.8/targetCompatibility = 17/g' app/build.gradle.kts app/build.gradle 2>/dev/null || true
+          sed -i 's/JvmTarget.JVM_1_8/JvmTarget.JVM_17/g' app/build.gradle.kts 2>/dev/null || true
+          echo "Parche aplicado"
       - name: Compilar APK
         working-directory: MiConsultorAndroid
         run: |
