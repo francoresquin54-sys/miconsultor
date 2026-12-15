@@ -1,24 +1,80 @@
 name: Crear APK MiConsultor
+
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: micconsultor-apk-build
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Compilar MiConsultor
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
-      - name: Set up Android SDK
+
+      - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
+
+      - name: Aceptar licencias e instalar SDK
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Comprobar proyecto
+        run: |
+          if [ ! -f "MiConsultorAndroid/settings.gradle.kts" ] &&
+             [ ! -f "MiConsultorAndroid/settings.gradle" ]; then
+            echo "ERROR: No se encontró el proyecto MiConsultorAndroid."
+            exit 1
+          fi
+
       - name: Compilar APK
-        run: cd MiConsultorAndroid && gradle assembleDebug
-      - name: Subir APK
+        working-directory: MiConsultorAndroid
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Verificar APK
+        run: |
+          APK="MiConsultorAndroid/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: No se generó el APK."
+            exit 1
+          fi
+
+          ls -lh "$APK"
+
+      - name: Subir MiConsultor APK
         uses: actions/upload-artifact@v4
         with:
           name: MiConsultor-APK
           path: MiConsultorAndroid/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
